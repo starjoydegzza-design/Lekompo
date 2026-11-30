@@ -341,6 +341,77 @@ h2 {
   font-size: 0.9rem;
 }
 
+.weekly-winner {
+  border: 1px solid rgba(245, 197, 24, 0.7);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, rgba(245, 197, 24, 0.12), var(--surface));
+}
+
+.weekly-winner-label {
+  color: var(--yellow);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.weekly-winner h2 {
+  color: var(--text);
+  margin-bottom: 0.8rem;
+}
+
+.weekly-winner-result {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.weekly-winner-rank {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 3rem;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: #111;
+  font-weight: 900;
+  font-size: 1.05rem;
+}
+
+.weekly-winner-details {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.weekly-winner-details strong {
+  overflow-wrap: anywhere;
+  font-size: 1.1rem;
+}
+
+.weekly-winner-details span,
+.weekly-winner-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.weekly-winner-tie {
+  color: var(--yellow);
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.weekly-winner-list {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
 /* Admin list */
 .admin-item {
   display: flex;
