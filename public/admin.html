@@ -148,7 +148,7 @@
             loginError.textContent = "Incorrect password. Please try again.";
           }
         } catch (error) {
-          loginError.textContent = "Could not sign in. Please try again.";
+          loginError.textContent = BLM.loginErrorMessage(error);
         } finally {
           submitButton.disabled = false;
         }
