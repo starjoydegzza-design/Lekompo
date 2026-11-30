@@ -83,9 +83,25 @@
   }
   async function login(pw) {
     var response = await fetch("/api/admin/session", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password:pw}) });
+    if (response.status === 429) {
+      var data = await response.json().catch(function () { return {}; });
+      var blockedError = new Error("Login temporarily blocked.");
+      blockedError.code = "login_temporarily_blocked";
+      blockedError.retryAfterSeconds = Number(data.retryAfterSeconds || response.headers.get("Retry-After") || 0);
+      throw blockedError;
+    }
     if (!response.ok) return false;
     sessionStorage.setItem(adminKey,"1");
     return true;
+  }
+  function loginErrorMessage(error) {
+    if (error && error.code === "login_temporarily_blocked") {
+      var seconds = Number(error.retryAfterSeconds || 0);
+      if (seconds >= 3600) return "Too many incorrect attempts. Please wait about an hour before trying again.";
+      var minutes = Math.max(1, Math.ceil(seconds / 60));
+      return "Too many incorrect attempts. Please wait about " + minutes + (minutes === 1 ? " minute" : " minutes") + " before trying again.";
+    }
+    return "Could not sign in. Please try again.";
   }
   async function checkAdminSession() {
     try {
@@ -104,7 +120,7 @@
     sessionStorage.removeItem(adminKey);
     await fetch("/api/admin/session", { method:"DELETE", credentials:"same-origin" }).catch(function () {});
   }
-  global.BLM = {getVideos,refresh,addVideo,deleteVideo,vote,hasVoted,hasVotedAny,isVotingOpen,toEmbedUrl,login,checkAdminSession,isLoggedIn,logout};
+  global.BLM = {getVideos,refresh,addVideo,deleteVideo,vote,hasVoted,hasVotedAny,isVotingOpen,toEmbedUrl,login,loginErrorMessage,checkAdminSession,isLoggedIn,logout};
   refresh().catch(function () { global.dispatchEvent(new Event("blm:updated")); });
   // Poll only while the tab is visible, and refresh immediately when users return.
   var pollTimer;

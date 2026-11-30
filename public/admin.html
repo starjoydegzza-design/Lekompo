@@ -49,6 +49,12 @@
         </div>
         <p class="page-subtitle">Add new mixtapes, view votes and delete mixes.</p>
 
+        <section id="weekly-winner" class="weekly-winner" aria-labelledby="weekly-winner-heading" hidden>
+          <p class="weekly-winner-label">Monday announcement · UTC</p>
+          <h2 id="weekly-winner-heading">Top mix this week</h2>
+          <div id="weekly-winner-content" aria-live="polite"></div>
+        </section>
+
         <div class="form-card">
           <h2>Add a mixtape</h2>
           <form id="add-form">
@@ -89,6 +95,7 @@
         <a href="/contact.html">Contact</a>
         <a href="/privacy.html">Privacy</a>
         <a href="https://whatsapp.com/channel/0029VbCLeAC2Jl89xRXsw340" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="https://www.facebook.com/share/1AbBfkeZDw/" target="_blank" rel="noopener noreferrer">Facebook</a>
       </div>
     </footer>
 
@@ -141,7 +148,7 @@
             loginError.textContent = "Incorrect password. Please try again.";
           }
         } catch (error) {
-          loginError.textContent = "Could not sign in. Please try again.";
+          loginError.textContent = BLM.loginErrorMessage(error);
         } finally {
           submitButton.disabled = false;
         }
@@ -201,7 +208,61 @@
         renderList();
       });
 
+      var weeklyWinner = document.getElementById("weekly-winner");
+      var weeklyWinnerContent = document.getElementById("weekly-winner-content");
+
+      function renderWeeklyWinner() {
+        if (new Date().getUTCDay() !== 1) {
+          weeklyWinner.hidden = true;
+          return;
+        }
+
+        weeklyWinner.hidden = false;
+        var videos = BLM.getVideos().slice().sort(function (a, b) {
+          return Number(b.votes || 0) - Number(a.votes || 0);
+        });
+
+        if (!videos.length) {
+          weeklyWinnerContent.innerHTML = '<p class="weekly-winner-empty">No mixes are listed for this voting week.</p>';
+          return;
+        }
+
+        var highestVotes = Number(videos[0].votes || 0);
+        if (highestVotes === 0) {
+          weeklyWinnerContent.innerHTML = '<p class="weekly-winner-empty">No votes have been recorded for this week yet.</p>';
+          return;
+        }
+
+        var leaders = videos.filter(function (video) {
+          return Number(video.votes || 0) === highestVotes;
+        });
+        var voteLabel = highestVotes === 1 ? "vote" : "votes";
+
+        if (leaders.length > 1) {
+          weeklyWinnerContent.innerHTML = '<p class="weekly-winner-tie">Tie for #1 · ' + highestVotes + ' ' + voteLabel + ' each</p>' +
+            '<ol class="weekly-winner-list">' + leaders.map(function (video) {
+              return '<li>' + escapeHtml(video.title) + '</li>';
+            }).join("") + '</ol>';
+          return;
+        }
+
+        weeklyWinnerContent.innerHTML = '<div class="weekly-winner-result">' +
+          '<span class="weekly-winner-rank">#1</span>' +
+          '<div class="weekly-winner-details"><strong>' + escapeHtml(leaders[0].title) + '</strong>' +
+          '<span>' + highestVotes + ' ' + voteLabel + '</span></div></div>';
+      }
+
+      function scheduleWinnerDayCheck() {
+        var now = new Date();
+        var nextMidnightUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+        window.setTimeout(function () {
+          if (BLM.isLoggedIn()) renderWeeklyWinner();
+          scheduleWinnerDayCheck();
+        }, Math.max(1000, nextMidnightUtc - now.getTime()));
+      }
+
       function renderList() {
+        renderWeeklyWinner();
         var videos = BLM.getVideos();
         if (!videos.length) {
           adminList.innerHTML = '<div class="empty">No mixtapes yet. Add one above.</div>';
@@ -247,6 +308,7 @@
       });
 
       BLM.checkAdminSession().then(showApp);
+      scheduleWinnerDayCheck();
     </script>
   </body>
 </html>
