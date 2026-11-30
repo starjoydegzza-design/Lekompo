@@ -139,6 +139,11 @@
         else document.getElementById("password").focus();
       }
 
+      window.addEventListener("blm:session-ended", function () {
+        clearInterval(pollTimer);
+        showDashboard(false);
+      });
+
       function render() {
         var results = candidates;
         if (!results.length) {

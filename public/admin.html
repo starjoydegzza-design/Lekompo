@@ -133,6 +133,8 @@
         }
       }
 
+      window.addEventListener("blm:session-ended", showApp);
+
       loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         var passwordInput = document.getElementById("pw");
