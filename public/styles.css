@@ -31,6 +31,29 @@
   background: #1fb457;
 }
 
+.facebook-btn {
+  display: block;
+  width: fit-content;
+  margin: 0.6rem auto 0;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: #1877f2;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.facebook-btn:hover {
+  background: #166fe5;
+  text-decoration: none;
+}
+
+.facebook-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
