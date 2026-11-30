@@ -116,9 +116,24 @@
     }
   }
   function isLoggedIn() { return sessionStorage.getItem(adminKey) === "1"; }
-  async function logout() {
+  var adminSessionChannel = typeof global.BroadcastChannel === "function"
+    ? new global.BroadcastChannel("blm-admin-session")
+    : null;
+  if (adminSessionChannel) {
+    adminSessionChannel.addEventListener("message", function (event) {
+      if (event.data !== "logout") return;
+      sessionStorage.removeItem(adminKey);
+      global.dispatchEvent(new Event("blm:session-ended"));
+    });
+  }
+  async function logout(options) {
     sessionStorage.removeItem(adminKey);
-    await fetch("/api/admin/session", { method:"DELETE", credentials:"same-origin" }).catch(function () {});
+    if (adminSessionChannel) adminSessionChannel.postMessage("logout");
+    await fetch("/api/admin/session", {
+      method:"DELETE",
+      credentials:"same-origin",
+      keepalive: !!(options && options.keepalive)
+    }).catch(function () {});
   }
   global.BLM = {getVideos,refresh,addVideo,deleteVideo,vote,hasVoted,hasVotedAny,isVotingOpen,toEmbedUrl,login,loginErrorMessage,checkAdminSession,isLoggedIn,logout};
   refresh().catch(function () { global.dispatchEvent(new Event("blm:updated")); });
@@ -130,12 +145,20 @@
       if (!document.hidden) refresh().catch(function () {});
     }, 5000);
   }
+  function logoutAdminOnDeparture() {
+    if (!isLoggedIn()) return;
+    logout({ keepalive: true });
+    global.dispatchEvent(new Event("blm:session-ended"));
+  }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) clearInterval(pollTimer);
-    else {
+    if (document.hidden) {
+      clearInterval(pollTimer);
+      logoutAdminOnDeparture();
+    } else {
       refresh().catch(function () {});
       startPolling();
     }
   });
+  global.addEventListener("pagehide", logoutAdminOnDeparture);
   startPolling();
 })(window);
