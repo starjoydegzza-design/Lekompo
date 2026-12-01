@@ -103,12 +103,68 @@
     }
     return "Could not sign in. Please try again.";
   }
+  var loginCountdownTimers = new WeakMap();
+  function startLoginCountdown(error, messageElement, countdownElement, form) {
+    if (!form) return;
+    var remaining = Math.max(0, Math.ceil(Number(error && error.retryAfterSeconds) || 0));
+    var previousTimer = loginCountdownTimers.get(form);
+    if (previousTimer) clearInterval(previousTimer);
+
+    var passwordInput = form.querySelector('input[type="password"]');
+    var submitButton = form.querySelector('button[type="submit"]');
+    form.dataset.loginLocked = "true";
+    if (passwordInput) {
+      passwordInput.value = "";
+      passwordInput.disabled = true;
+    }
+    if (submitButton) submitButton.disabled = true;
+    if (messageElement) messageElement.textContent = "Too many incorrect attempts. Please wait for the countdown to finish.";
+    if (!countdownElement) return;
+    countdownElement.hidden = false;
+
+    var timer;
+    function finish() {
+      if (timer) clearInterval(timer);
+      loginCountdownTimers.delete(form);
+      form.dataset.loginLocked = "false";
+      if (passwordInput) {
+        passwordInput.disabled = false;
+        passwordInput.focus();
+      }
+      if (submitButton) submitButton.disabled = false;
+      countdownElement.textContent = "00:00";
+      countdownElement.hidden = true;
+      if (messageElement) messageElement.textContent = "You can try again now.";
+    }
+    function update() {
+      if (remaining <= 0) {
+        finish();
+        return;
+      }
+      var minutes = Math.floor(remaining / 60);
+      var seconds = remaining % 60;
+      countdownElement.textContent = "Unlocks in " + minutes + ":" + String(seconds).padStart(2, "0");
+      remaining -= 1;
+    }
+
+    update();
+    if (form.dataset.loginLocked === "true") {
+      timer = global.setInterval(update, 1000);
+      loginCountdownTimers.set(form, timer);
+    }
+  }
   async function checkAdminSession() {
     try {
       var response = await fetch("/api/admin/session", { cache:"no-store", credentials:"same-origin" });
       var data = await response.json();
       if (data.authenticated) sessionStorage.setItem(adminKey,"1");
       else sessionStorage.removeItem(adminKey);
+      var retryAfterSeconds = Number(data.retryAfterSeconds || 0);
+      if (!data.authenticated && retryAfterSeconds > 0) {
+        global.dispatchEvent(new CustomEvent("blm:login-locked", {
+          detail: { code: "login_temporarily_blocked", retryAfterSeconds: retryAfterSeconds }
+        }));
+      }
       return !!data.authenticated;
     } catch (e) {
       sessionStorage.removeItem(adminKey);
@@ -135,7 +191,7 @@
       keepalive: !!(options && options.keepalive)
     }).catch(function () {});
   }
-  global.BLM = {getVideos,refresh,addVideo,deleteVideo,vote,hasVoted,hasVotedAny,isVotingOpen,toEmbedUrl,login,loginErrorMessage,checkAdminSession,isLoggedIn,logout};
+  global.BLM = {getVideos,refresh,addVideo,deleteVideo,vote,hasVoted,hasVotedAny,isVotingOpen,toEmbedUrl,login,loginErrorMessage,startLoginCountdown,checkAdminSession,isLoggedIn,logout};
   refresh().catch(function () { global.dispatchEvent(new Event("blm:updated")); });
   // Poll only while the tab is visible, and refresh immediately when users return.
   var pollTimer;
