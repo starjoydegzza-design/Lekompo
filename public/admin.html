@@ -37,6 +37,7 @@
             </div>
             <button class="btn btn-block" type="submit">Log in</button>
             <div class="error-msg" id="login-error" role="alert"></div>
+            <p class="hint" id="login-countdown" role="timer" aria-live="off" hidden></p>
           </form>
         </div>
       </section>
@@ -107,6 +108,7 @@
       var dashboard = document.getElementById("dashboard");
       var loginForm = document.getElementById("login-form");
       var loginError = document.getElementById("login-error");
+      var loginCountdown = document.getElementById("login-countdown");
       var addForm = document.getElementById("add-form");
       var addError = document.getElementById("add-error");
       var adminList = document.getElementById("admin-list");
@@ -134,6 +136,9 @@
       }
 
       window.addEventListener("blm:session-ended", showApp);
+      window.addEventListener("blm:login-locked", function (event) {
+        BLM.startLoginCountdown(event.detail, loginError, loginCountdown, loginForm);
+      });
 
       loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -150,9 +155,13 @@
             loginError.textContent = "Incorrect password. Please try again.";
           }
         } catch (error) {
-          loginError.textContent = BLM.loginErrorMessage(error);
+          if (error && error.code === "login_temporarily_blocked") {
+            BLM.startLoginCountdown(error, loginError, loginCountdown, loginForm);
+          } else {
+            loginError.textContent = BLM.loginErrorMessage(error);
+          }
         } finally {
-          submitButton.disabled = false;
+          if (loginForm.dataset.loginLocked !== "true") submitButton.disabled = false;
         }
       });
 

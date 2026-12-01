@@ -14,8 +14,18 @@ import {
 export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
+  const authenticated = isAdminRequest(request)
+  let retryAfterSeconds = 0
+  if (!authenticated) {
+    try {
+      retryAfterSeconds = await getAdminLoginLockoutSeconds(request)
+    } catch {
+      retryAfterSeconds = 0
+    }
+  }
+
   return NextResponse.json(
-    { authenticated: isAdminRequest(request) },
+    { authenticated, retryAfterSeconds },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }
